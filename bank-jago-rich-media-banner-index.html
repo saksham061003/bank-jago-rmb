@@ -1,0 +1,1629 @@
+<!doctype html>
+<html lang="id"><script src="chrome-extension://eppiocemhmnlbhjplcgkofciiegomcon/libs/extend-native-history-api.js"></script><script src="chrome-extension://eppiocemhmnlbhjplcgkofciiegomcon/libs/requests.js"></script><head>
+  <script type="module" src="/@vite/client"></script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Bank Jago — Tabungan &amp; Pengeluaranmu? | Interactive Rich Media Banner</title>
+  <meta name="description" content="Interactive HTML5 Rich Media Banner (590x1042) with touch-enabled rotating financial discovery wheel and solution video playback.">
+  <meta property="og:title" content="Bank Jago — Tabungan &amp; Pengeluaranmu?">
+  <meta property="og:description" content="Swipe roda dan pilih kepentingan keuanganmu untuk menemukan solusinya!">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <style>
+    :root {
+      --banner-w: 590;
+      --banner-h: 1042;
+      --banner-scale: 1;
+      --bg-top: #FFC819;
+      --bg-mid: #FFA100;
+      --bg-bot: #FF7800;
+      --purple-deep: #5C0C72;
+      --purple-main: #8A149B;
+      --purple-bright: #9D1DB0;
+      --orange-main: #FF6B00;
+      --orange-bright: #FF8514;
+      --gold-btn-top: #FFE34D;
+      --gold-btn-bot: #FFBA00;
+      --ink-dark: #251029;
+      --white: #FFFFFF;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1B0924;
+      font-family: "Plus Jakarta Sans", "Avenir Next", "Nunito", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Outer responsive host wrapper that preserves 590x1042 aspect ratio without distortion */
+    .ad-stage-viewport {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, #341145 0%, #16071E 100%);
+    }
+
+    /* Preview host download bar (excluded automatically from downloaded HTML) */
+    .host-download-bar {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 100;
+    }
+
+    .btn-download-html {
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(24, 9, 34, 0.88);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+      transition: transform 140ms ease, background 140ms ease, border-color 140ms ease;
+    }
+
+    .btn-download-html:hover {
+      background: rgba(45, 16, 64, 0.96);
+      border-color: rgba(255, 213, 79, 0.7);
+      transform: translateY(-1px);
+    }
+
+    .btn-download-html:active {
+      transform: translateY(1px);
+    }
+
+    .btn-download-html:focus-visible {
+      outline: 3px solid #FFD54F;
+      outline-offset: 2px;
+    }
+
+    /* Fixed 590x1042 logical canvas scaled proportionally to fit any screen or ad slot */
+    .ad-banner {
+      position: relative;
+      width: 590px;
+      height: 1042px;
+      flex: 0 0 auto;
+      transform: scale(var(--banner-scale));
+      transform-origin: center center;
+      overflow: hidden;
+      background: linear-gradient(172deg, var(--bg-top) 0%, var(--bg-mid) 46%, var(--bg-bot) 100%);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55);
+      touch-action: pan-y;
+    }
+
+    /* Decorative background layer */
+    .bg-decorations {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .bg-wheel-glow {
+      position: absolute;
+      left: 50%;
+      top: 635px;
+      width: 580px;
+      height: 580px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 226, 112, 0.42) 0%, rgba(255, 162, 0, 0.14) 48%, rgba(255, 120, 0, 0) 72%);
+      pointer-events: none;
+    }
+
+    /* Screen Container System */
+    .screen {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+                  visibility 420ms;
+      will-change: transform, opacity;
+    }
+
+    .screen--active {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .screen--hidden-left {
+      opacity: 0;
+      transform: translate3d(-44px, 0, 0) scale(0.96);
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .screen--hidden-right {
+      opacity: 0;
+      transform: translate3d(44px, 0, 0) scale(0.96);
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* Brand Logo Card (Top Right) */
+    .brand-card {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      background: #FFFFFF;
+      padding: 10px 18px 10px 14px;
+      border-radius: 14px;
+      box-shadow: 0 8px 20px rgba(128, 48, 0, 0.18);
+    }
+
+    .brand-card--top-right {
+      position: absolute;
+      top: 24px;
+      right: 24px;
+      z-index: 10;
+    }
+
+    .brand-card__wordmark {
+      font-size: 27px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #2B2433;
+      line-height: 1;
+    }
+
+    /* ===========================
+       SCREEN 1: WHEEL EXPERIENCE
+       =========================== */
+    .hero-header {
+      margin-top: 96px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 0 24px;
+      width: 100%;
+    }
+
+    .kicker-pill {
+      display: inline-block;
+      background: #FFFFFF;
+      color: #6B1187;
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      padding: 6px 18px 7px;
+      border-radius: 8px;
+      box-shadow: 0 6px 16px rgba(145, 55, 0, 0.18);
+      margin-bottom: 8px;
+      transform: rotate(-1deg);
+    }
+
+    .headline {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .headline-row-1 {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .headline-ribbon {
+      display: inline-block;
+      background: linear-gradient(135deg, #9818AA 0%, #7C108F 100%);
+      color: #FFFFFF;
+      font-size: 48px;
+      font-weight: 900;
+      letter-spacing: -0.025em;
+      line-height: 1.05;
+      padding: 5px 22px 9px;
+      border-radius: 10px;
+      transform: rotate(-1.8deg);
+      box-shadow: 0 10px 22px rgba(84, 7, 98, 0.28);
+    }
+
+    .headline-amp {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #FFC61A 0%, #FF7700 100%);
+      color: #FFFFFF;
+      font-size: 32px;
+      font-weight: 900;
+      line-height: 1;
+      border: 2.5px solid rgba(255, 255, 255, 0.45);
+      box-shadow: 0 8px 16px rgba(160, 62, 0, 0.25);
+      transform: rotate(6deg);
+    }
+
+    .headline-row-2 {
+      font-size: 48px;
+      font-weight: 900;
+      letter-spacing: -0.025em;
+      line-height: 1.12;
+      color: #FFFFFF;
+      text-shadow: 0 4px 14px rgba(150, 56, 0, 0.24);
+    }
+
+    .instruction-copy {
+      margin: 16px auto 0;
+      max-width: 470px;
+      font-size: 20px;
+      font-weight: 600;
+      line-height: 1.38;
+      color: #FFFFFF;
+      text-shadow: 0 2px 6px rgba(140, 52, 0, 0.16);
+      text-wrap: balance;
+    }
+
+    /* Interactive Wheel Assembly */
+    .wheel-stage {
+      position: relative;
+      width: 492px;
+      height: 492px;
+      margin-top: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    .wheel-stage.is-dragging {
+      cursor: grabbing;
+    }
+
+    .wheel-stage:focus-visible {
+      outline: 4px solid #FFFFFF;
+      outline-offset: 8px;
+      border-radius: 50%;
+    }
+
+    /* Top stationary rim indicator tick at 12 o'clock */
+    .wheel-top-marker {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 12;
+      pointer-events: none;
+      filter: drop-shadow(0 4px 8px rgba(48, 5, 58, 0.4));
+    }
+
+    /* Rotating SVG wheel wrapper */
+    .wheel-rotor {
+      width: 492px;
+      height: 492px;
+      will-change: transform;
+      transform: rotate3d(0, 0, 1, 0deg);
+      filter: drop-shadow(0 18px 34px rgba(79, 10, 92, 0.34));
+    }
+
+    .wheel-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+    }
+
+    .wheel-slice {
+      transition: filter 180ms ease, opacity 180ms ease;
+    }
+
+    .wheel-slice.is-selected {
+      filter: brightness(1.08) drop-shadow(0 0 8px rgba(255, 255, 255, 0.4));
+    }
+
+    .wheel-label {
+      fill: #FFFFFF;
+      font-weight: 800;
+      text-anchor: middle;
+      pointer-events: none;
+      letter-spacing: -0.015em;
+    }
+
+    /* Stationary Central Hub + Upward Pointer Needle */
+    .wheel-hub-assembly {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 112px;
+      height: 180px;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .wheel-pointer-svg {
+      width: 112px;
+      height: 180px;
+      overflow: visible;
+      transform-origin: 56px 104px;
+      transition: transform 90ms cubic-bezier(0.22, 1, 0.36, 1);
+      filter: drop-shadow(0 6px 14px rgba(48, 6, 58, 0.36));
+    }
+
+    .wheel-hub-logo {
+      position: absolute;
+      left: 50%;
+      top: 104px;
+      transform: translate(-50%, -50%);
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.06);
+    }
+
+    /* Active Selection Status & Bottom CTA */
+    .selection-footer {
+      margin-top: auto;
+      margin-bottom: 34px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding: 0 28px;
+    }
+
+    .selection-indicator {
+      min-height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 16px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.92);
+      text-shadow: 0 1px 4px rgba(120, 42, 0, 0.25);
+      transition: opacity 200ms ease, transform 200ms ease;
+    }
+
+    .selection-indicator__value {
+      color: #FFFFFF;
+      font-weight: 800;
+      background: rgba(92, 12, 114, 0.86);
+      padding: 3px 14px;
+      border-radius: 8px;
+      box-shadow: 0 4px 10px rgba(72, 8, 84, 0.22);
+    }
+
+    .cta-pilih {
+      width: 288px;
+      height: 62px;
+      border-radius: 999px;
+      border: 3px solid #2A1200;
+      background: linear-gradient(180deg, var(--gold-btn-top) 0%, var(--gold-btn-bot) 100%);
+      color: #2A1200;
+      font-family: inherit;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 0 #2A1200, 0 12px 24px rgba(96, 36, 0, 0.28);
+      transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 140ms cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 220ms ease,
+                  filter 220ms ease;
+    }
+
+    .cta-pilih:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 0 #2A1200, 0 16px 28px rgba(96, 36, 0, 0.32);
+    }
+
+    .cta-pilih:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #2A1200, 0 6px 12px rgba(96, 36, 0, 0.22);
+    }
+
+    .cta-pilih:focus-visible {
+      outline: 4px solid #FFFFFF;
+      outline-offset: 4px;
+    }
+
+    .cta-pilih:disabled {
+      opacity: 0.45;
+      filter: saturate(0.55);
+      cursor: not-allowed;
+      box-shadow: 0 3px 0 rgba(42, 18, 0, 0.55);
+      transform: translateY(3px);
+    }
+
+    /* ===========================
+       SCREEN 2: VIDEO EXPERIENCE
+       =========================== */
+    .video-screen {
+      padding: 24px 28px 34px;
+      justify-content: space-between;
+    }
+
+    .video-topbar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 10;
+    }
+
+    .btn-back-top {
+      min-width: 48px;
+      height: 48px;
+      padding: 0 18px 0 14px;
+      border-radius: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.7);
+      background: rgba(92, 12, 114, 0.88);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 17px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(68, 7, 84, 0.24);
+      transition: transform 140ms ease, background 140ms ease;
+    }
+
+    .btn-back-top:hover {
+      background: #6F108A;
+      transform: translateY(-1px);
+    }
+
+    .btn-back-top:active {
+      transform: translateY(1px);
+    }
+
+    .btn-back-top:focus-visible {
+      outline: 3px solid #FFFFFF;
+      outline-offset: 3px;
+    }
+
+    .video-header {
+      width: 100%;
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    .video-kicker {
+      display: inline-block;
+      background: #FFFFFF;
+      color: #6B1187;
+      font-size: 15px;
+      font-weight: 800;
+      padding: 4px 14px;
+      border-radius: 6px;
+      box-shadow: 0 4px 12px rgba(130, 48, 0, 0.16);
+      margin-bottom: 8px;
+    }
+
+    .video-concern-title {
+      margin: 0;
+      font-size: 36px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: #FFFFFF;
+      text-shadow: 0 3px 12px rgba(128, 46, 0, 0.24);
+      text-wrap: balance;
+    }
+
+    /* Video Player Frame */
+    .video-frame-shell {
+      position: relative;
+      width: 100%;
+      max-width: 448px;
+      height: 620px;
+      border-radius: 28px;
+      background: #230630;
+      border: 5px solid #FFFFFF;
+      box-shadow: 0 22px 46px rgba(72, 8, 86, 0.38);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .solution-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #1B0426;
+      display: block;
+    }
+
+    .solution-video.is-hidden {
+      display: none;
+    }
+
+    /* Designed Video Placeholder / Fallback Overlay */
+    .video-placeholder {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 24%, #6D148B 0%, #38074D 58%, #21032E 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 36px 28px;
+      text-align: center;
+      color: #FFFFFF;
+    }
+
+    .video-placeholder.is-hidden {
+      display: none;
+    }
+
+    .placeholder-play-emblem {
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #FF9900 0%, #FF6600 100%);
+      border: 4px solid rgba(255, 255, 255, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 12px 28px rgba(255, 107, 0, 0.42);
+      margin-bottom: 24px;
+      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .placeholder-play-emblem.is-replaying {
+      transform: scale(1.12);
+    }
+
+    .placeholder-eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      color: #FFD54F;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .placeholder-title {
+      margin: 0 0 12px;
+      font-size: 28px;
+      font-weight: 900;
+      line-height: 1.2;
+      color: #FFFFFF;
+      text-wrap: balance;
+    }
+
+    .placeholder-desc {
+      margin: 0 0 26px;
+      font-size: 16px;
+      font-weight: 500;
+      line-height: 1.55;
+      color: rgba(255, 255, 255, 0.88);
+      max-width: 330px;
+    }
+
+    .placeholder-spec-card {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 16px;
+      padding: 16px 18px;
+      text-align: center;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    .placeholder-spec-meta {
+      margin-top: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: rgba(255, 224, 102, 0.9);
+      letter-spacing: 0.02em;
+    }
+
+    /* Bottom Action Controls on Video Screen */
+    .video-controls {
+      width: 100%;
+      max-width: 448px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .btn-action {
+      height: 58px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 18px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      cursor: pointer;
+      transition: transform 140ms ease, box-shadow 140ms ease, background 140ms ease;
+    }
+
+    .btn-action:focus-visible {
+      outline: 3px solid #FFFFFF;
+      outline-offset: 3px;
+    }
+
+    .btn-replay {
+      border: 3px solid #2A1200;
+      background: linear-gradient(180deg, var(--gold-btn-top) 0%, var(--gold-btn-bot) 100%);
+      color: #2A1200;
+      box-shadow: 0 5px 0 #2A1200, 0 10px 20px rgba(96, 36, 0, 0.25);
+    }
+
+    .btn-replay:hover {
+      transform: translateY(-2px);
+    }
+
+    .btn-replay:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #2A1200;
+    }
+
+    .btn-explore {
+      border: 3px solid #FFFFFF;
+      background: #670E82;
+      color: #FFFFFF;
+      box-shadow: 0 5px 0 #3C064D, 0 10px 20px rgba(68, 7, 84, 0.28);
+    }
+
+    .btn-explore:hover {
+      background: #771296;
+      transform: translateY(-2px);
+    }
+
+    .btn-explore:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #3C064D;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .screen, .wheel-pointer-svg, .cta-pilih, .btn-action {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+<script src="/_aistudio-iframe.js?v=29045eb3"></script><script src="https://cdn.jsdelivr.net/npm/html2canvas-pro@2.0.4"></script><style>.aistudio-hover-highlight { box-shadow: inset 0 0 0 0.5px white, inset 0 0 0 1.5px rgba(128,128,128,0.6) !important; }.aistudio-active-highlight { outline: 2px solid #87a9ff !important; outline-offset: -2px !important; box-shadow: 0 0 0 0.5px rgba(0,0,0,0.3), inset 0 0 0 0.5px rgba(0,0,0,0.3) !important; }.aistudio-generating-blur { filter: blur(5px) grayscale(100%) brightness(28%) !important; transition: filter 0.3s ease; }#aistudio-focus-mode-tag { position: absolute; display: none; align-items: center; gap: 4px; background: #87a9ff; border-radius: 12px; z-index: 10000; padding: 8px; color: #32302c; font-family: Inter, sans-serif; font-size: 14px; font-style: normal; font-weight: 500; line-height: 21px; pointer-events: none; }#aistudio-hover-mode-tag { position: absolute; display: none; align-items: center; gap: 4px; background: rgba(128,128,128,0.6); border-radius: 12px; z-index: 10000; padding: 8px; color: white; font-family: Inter, sans-serif; font-size: 14px; font-style: normal; font-weight: 500; line-height: 21px; pointer-events: none; }.aistudio-img-icon { display: none; vertical-align: middle; pointer-events: auto; cursor: pointer; }.aistudio-img-icon.visible { display: inline-flex; }#aistudio-focus-mode-tag .aistudio-img-icon { position: relative; width: 26px; height: 26px; background: #32302c; border-radius: 6px; margin: -4px -4px -4px 0; }#aistudio-focus-mode-tag .aistudio-img-icon::before { content: ""; position: absolute; top: 4px; left: 4px; width: 18px; height: 18px; background-color: white; -webkit-mask-image: url("https://fonts.gstatic.com/s/i/short-term/release/googlesymbols/edit_fix_auto/default/24px.svg"); -webkit-mask-size: contain; -webkit-mask-repeat: no-repeat; mask-image: url("https://fonts.gstatic.com/s/i/short-term/release/googlesymbols/edit_fix_auto/default/24px.svg"); mask-size: contain; mask-repeat: no-repeat; }#aistudio-hover-mode-tag .aistudio-img-icon { position: relative; width: 18px; height: 18px; margin-left: 4px; }#aistudio-hover-mode-tag .aistudio-img-icon::before { content: ""; position: absolute; top: 0; left: 0; width: 18px; height: 18px; background-color: white; -webkit-mask-image: url("https://fonts.gstatic.com/s/i/short-term/release/googlesymbols/edit_fix_auto/default/24px.svg"); -webkit-mask-size: contain; -webkit-mask-repeat: no-repeat; mask-image: url("https://fonts.gstatic.com/s/i/short-term/release/googlesymbols/edit_fix_auto/default/24px.svg"); mask-size: contain; mask-repeat: no-repeat; }#aistudio-focus-mode-tag .aistudio-img-icon:hover, #aistudio-hover-mode-tag .aistudio-img-icon:hover { background: #424242 !important; }#aistudio-focus-mode-tag .aistudio-img-icon:active, #aistudio-hover-mode-tag .aistudio-img-icon:active { background: #393f51 !important; }</style></head>
+<body __processed_5ad803a5-eacc-4fe2-968c-e9918f45a2a3__="true">
+  <div class="ad-stage-viewport">
+    
+
+    <main class="ad-banner" id="adBanner" role="application" aria-label="Bank Jago Interactive Financial Discovery Banner">
+
+      <!-- Playful Decorative Background Elements -->
+      <svg class="bg-decorations" viewBox="0 0 590 1042" fill="none" aria-hidden="true">
+        <!-- Soft top-left wave ribbon -->
+        <path d="M-24 224C34 218 76 190 108 152C125 132 149 124 176 128" stroke="#FFE15A" stroke-width="10" stroke-linecap="round" opacity="0.45"></path>
+        <!-- Soft bottom-right arc -->
+        <path d="M510 924C545 908 576 914 606 936" stroke="#FFE15A" stroke-width="10" stroke-linecap="round" opacity="0.35"></path>
+
+        <!-- 4-point Sparkles -->
+        <path d="M58 56L64 72L80 78L64 84L58 100L52 84L36 78L52 72Z" fill="#FFE66D"></path>
+        <path d="M524 240L529 253L542 258L529 263L524 276L519 263L506 258L519 253Z" fill="#FFE66D"></path>
+        <path d="M62 856L67 870L81 875L67 880L62 894L57 880L43 875L57 870Z" fill="#FFE66D"></path>
+        <path d="M542 844L546 855L557 859L546 863L542 874L538 863L527 859L538 855Z" fill="#FFFFFF" opacity="0.88"></path>
+
+        <!-- Tilted Crosses / Plus Marks -->
+        <g transform="translate(106 118) rotate(22)">
+          <rect x="-11" y="-3" width="22" height="6" rx="3" fill="#FFFFFF" opacity="0.85"></rect>
+          <rect x="-3" y="-11" width="6" height="22" rx="3" fill="#FFFFFF" opacity="0.85"></rect>
+        </g>
+        <g transform="translate(494 128) rotate(36)">
+          <rect x="-10" y="-3" width="20" height="6" rx="3" fill="#FFFFFF" opacity="0.9"></rect>
+          <rect x="-3" y="-10" width="6" height="20" rx="3" fill="#FFFFFF" opacity="0.9"></rect>
+        </g>
+        <g transform="translate(42 356) rotate(18)">
+          <rect x="-9" y="-2.5" width="18" height="5" rx="2.5" fill="#8A149B" opacity="0.72"></rect>
+          <rect x="-2.5" y="-9" width="5" height="18" rx="2.5" fill="#8A149B" opacity="0.72"></rect>
+        </g>
+        <g transform="translate(550 398) rotate(28)">
+          <rect x="-9" y="-2.5" width="18" height="5" rx="2.5" fill="#FFFFFF" opacity="0.78"></rect>
+          <rect x="-2.5" y="-9" width="5" height="18" rx="2.5" fill="#FFFFFF" opacity="0.78"></rect>
+        </g>
+        <g transform="translate(104 956) rotate(32)">
+          <rect x="-9" y="-2.5" width="18" height="5" rx="2.5" fill="#FFFFFF" opacity="0.75"></rect>
+          <rect x="-2.5" y="-9" width="5" height="18" rx="2.5" fill="#FFFFFF" opacity="0.75"></rect>
+        </g>
+        <g transform="translate(500 970) rotate(20)">
+          <rect x="-10" y="-3" width="20" height="6" rx="3" fill="#8A149B" opacity="0.72"></rect>
+          <rect x="-3" y="-10" width="6" height="20" rx="3" fill="#8A149B" opacity="0.72"></rect>
+        </g>
+
+        <!-- Small Playful Dots -->
+        <circle cx="28" cy="186" r="6" fill="#FF5A36"></circle>
+        <circle cx="566" cy="166" r="5" fill="#FFE66D"></circle>
+        <circle cx="518" cy="340" r="6" fill="#8A149B" opacity="0.7"></circle>
+        <circle cx="34" cy="492" r="5" fill="#FFFFFF" opacity="0.65"></circle>
+        <circle cx="556" cy="744" r="6" fill="#FFE66D"></circle>
+        <circle cx="38" cy="964" r="7" fill="#FF4B2B" opacity="0.85"></circle>
+      </svg>
+
+      <div class="bg-wheel-glow" aria-hidden="true"></div>
+
+      <!-- =========================================
+           SCREEN 1: INTERACTIVE WHEEL EXPERIENCE
+           ========================================= -->
+      <section class="screen screen--active" id="screenWheel" aria-label="Pilih topik keuangan">
+        <!-- Top-right Bank Jago Logo Card -->
+        <div class="brand-card brand-card--top-right" aria-label="Bank Jago">
+          <svg width="32" height="32" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+            <rect width="40" height="40" rx="12" fill="#FFF7D6"></rect>
+            <path d="M25.5 9.5C27.2 9.5 28.5 10.8 28.5 12.5V22.5C28.5 27.9 24.4 31.8 18.8 31.8C13.9 31.8 10.5 28.9 9.7 24.8C9.4 23.2 10.5 21.7 12.1 21.4C13.7 21.1 15.2 22.2 15.5 23.8C15.8 25.3 17.1 26.2 18.8 26.2C21.1 26.2 22.5 24.8 22.5 22.4V12.5C22.5 10.8 23.8 9.5 25.5 9.5Z" fill="#FFAA00"></path>
+            <circle cx="15.5" cy="14" r="2.4" fill="#FFAA00"></circle>
+            <path d="M13 21.5C14.8 24.4 20.6 24.8 23 21.5" stroke="#FF7A00" stroke-width="2.4" stroke-linecap="round"></path>
+          </svg>
+          <span class="brand-card__wordmark">Jago</span>
+        </div>
+
+        <!-- Headline & Instruction -->
+        <header class="hero-header">
+          <div class="kicker-pill">Bingung Atur</div>
+          <h1 class="headline">
+            <span class="headline-row-1">
+              <span class="headline-ribbon">Tabungan</span>
+              <span class="headline-amp" aria-hidden="true">&amp;</span>
+            </span>
+            <span class="headline-row-2">Pengeluaranmu?</span>
+          </h1>
+          <p class="instruction-copy">
+            Swipe roda di bawah dan pilih kepentingan untuk menemukan solusi!
+          </p>
+        </header>
+
+        <!-- Interactive Wheel -->
+        <div class="wheel-stage" id="wheelStage" role="slider" tabindex="0" aria-label="Roda pilihan kepentingan keuangan" aria-valuemin="1" aria-valuemax="6" aria-valuenow="1" aria-valuetext="Belum dipilih">
+          <!-- Subtle Top Selection Notch on Outer Frame -->
+          <svg class="wheel-top-marker" width="32" height="24" viewBox="0 0 32 24" fill="none" aria-hidden="true">
+            <path d="M16 23L4 4C2.9 2.2 4.2 0 6.3 0H25.7C27.8 0 29.1 2.2 28 4L16 23Z" fill="#FFFFFF" stroke="#5C0C72" stroke-width="2.5"></path>
+          </svg>
+
+          <!-- Rotating Wheel SVG -->
+          <div class="wheel-rotor" id="wheelRotor">
+            <svg class="wheel-svg" id="wheelSvg" viewBox="0 0 500 500" aria-hidden="true">
+              <defs>
+                <radialGradient id="gradOrange" cx="50%" cy="50%" r="55%">
+                  <stop offset="0%" stop-color="#FF8E1C"></stop>
+                  <stop offset="100%" stop-color="#FF6300"></stop>
+                </radialGradient>
+                <radialGradient id="gradPurple" cx="50%" cy="50%" r="55%">
+                  <stop offset="0%" stop-color="#A61CB8"></stop>
+                  <stop offset="100%" stop-color="#7B108E"></stop>
+                </radialGradient>
+              </defs>
+              <!-- Outer purple rim -->
+              <circle cx="250" cy="250" r="246" fill="#5E0B73"></circle>
+              <circle cx="250" cy="250" r="222" fill="#FFFFFF"></circle>
+              <!-- Segments container populated dynamically from BANNER_CONFIG -->
+              <g id="wheelSegmentsGroup"></g>
+              <!-- Outer bezel rivets -->
+              <g id="wheelRivetsGroup"></g>
+            </svg>
+          </div>
+
+          <!-- Stationary Center Pointer + Bank Jago Hub Logo -->
+          <div class="wheel-hub-assembly" aria-hidden="true">
+            <svg class="wheel-pointer-svg" id="wheelPointer" viewBox="0 0 112 180" fill="none">
+              <path d="M56 10L74 62C88.5 70.5 98 86.1 98 104C98 130.5 79.2 152 56 152C32.8 152 14 130.5 14 104C14 86.1 23.5 70.5 38 62L56 10Z" fill="#FFFFFF"></path>
+              <circle cx="56" cy="104" r="36" fill="#FFF8E1"></circle>
+            </svg>
+            <div class="wheel-hub-logo">
+              <svg width="42" height="42" viewBox="0 0 40 40" fill="none">
+                <path d="M25.5 9.5C27.2 9.5 28.5 10.8 28.5 12.5V22.5C28.5 27.9 24.4 31.8 18.8 31.8C13.9 31.8 10.5 28.9 9.7 24.8C9.4 23.2 10.5 21.7 12.1 21.4C13.7 21.1 15.2 22.2 15.5 23.8C15.8 25.3 17.1 26.2 18.8 26.2C21.1 26.2 22.5 24.8 22.5 22.4V12.5C22.5 10.8 23.8 9.5 25.5 9.5Z" fill="#FFAA00"></path>
+                <circle cx="15.5" cy="14" r="2.4" fill="#FFAA00"></circle>
+                <path d="M13 21.5C14.8 24.4 20.6 24.8 23 21.5" stroke="#FF7A00" stroke-width="2.4" stroke-linecap="round"></path>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Selection Feedback & CTA Button -->
+        <footer class="selection-footer">
+          <div class="selection-indicator" id="selectionIndicator" aria-live="polite">
+            <span>Putar atau ketuk roda untuk memilih</span>
+          </div>
+          <button type="button" class="cta-pilih" id="btnPilih" disabled="" aria-disabled="true">
+            Pilih
+          </button>
+        </footer>
+      </section>
+
+      <!-- =========================================
+           SCREEN 2: SOLUTION VIDEO EXPERIENCE
+           ========================================= -->
+      <section class="screen video-screen screen--hidden-right" id="screenVideo" aria-label="Video solusi keuangan" aria-hidden="true">
+        <div class="video-topbar">
+          <button type="button" class="btn-back-top" id="btnBackTop" aria-label="Kembali ke roda pilihan">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 12H5"></path>
+              <path d="M12 19l-7-7 7-7"></path>
+            </svg>
+            <span>Kembali</span>
+          </button>
+
+          <div class="brand-card" aria-label="Bank Jago">
+            <svg width="28" height="28" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+              <rect width="40" height="40" rx="12" fill="#FFF7D6"></rect>
+              <path d="M25.5 9.5C27.2 9.5 28.5 10.8 28.5 12.5V22.5C28.5 27.9 24.4 31.8 18.8 31.8C13.9 31.8 10.5 28.9 9.7 24.8C9.4 23.2 10.5 21.7 12.1 21.4C13.7 21.1 15.2 22.2 15.5 23.8C15.8 25.3 17.1 26.2 18.8 26.2C21.1 26.2 22.5 24.8 22.5 22.4V12.5C22.5 10.8 23.8 9.5 25.5 9.5Z" fill="#FFAA00"></path>
+              <circle cx="15.5" cy="14" r="2.4" fill="#FFAA00"></circle>
+              <path d="M13 21.5C14.8 24.4 20.6 24.8 23 21.5" stroke="#FF7A00" stroke-width="2.4" stroke-linecap="round"></path>
+            </svg>
+            <span class="brand-card__wordmark" style="font-size: 24px;">Jago</span>
+          </div>
+        </div>
+
+        <header class="video-header">
+          <div class="video-kicker">Solusi Pilihanmu</div>
+          <h2 class="video-concern-title" id="videoConcernTitle">Tabungan Anak</h2>
+        </header>
+
+        <div class="video-frame-shell">
+          <!-- HTML5 Video Player -->
+          <video id="solutionVideo" class="solution-video is-hidden" playsinline="" controls="" preload="metadata"></video>
+
+          <!-- Clean Brand Video Creative Placeholder / Fallback -->
+          <div class="video-placeholder" id="videoPlaceholder">
+            <div class="placeholder-play-emblem" id="placeholderEmblem" aria-hidden="true">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="#FFFFFF">
+                <path d="M8 5.14v14l11-7-11-7z"></path>
+              </svg>
+            </div>
+            <div class="placeholder-eyebrow" id="placeholderBadge">BANK JAGO · VIDEO CREATIVE</div>
+            <h3 class="placeholder-title" id="placeholderTitle">Tabungan Anak</h3>
+            <p class="placeholder-desc" id="placeholderDesc">
+              The official brand-supplied video creative for this financial solution will play here.
+            </p>
+            <div class="placeholder-spec-card">
+              <div>HTML5 Video Player Ready</div>
+              <div class="placeholder-spec-meta" id="placeholderConfigHint">9:16 Brand Creative · Slot: tabungan-anak</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="video-controls">
+          <button type="button" class="btn-action btn-replay" id="btnReplay">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+              <path d="M3 3v5h5"></path>
+            </svg>
+            <span>Putar Ulang</span>
+          </button>
+
+          <button type="button" class="btn-action btn-explore" id="btnBackBottom">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 12H5"></path>
+              <path d="M12 19l-7-7 7-7"></path>
+            </svg>
+            <span>Pilih Lain</span>
+          </button>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* Capture pristine banner HTML before runtime DOM/style mutations */
+      const PRISTINE_BANNER_HTML = (function () {
+        const clone = document.documentElement.cloneNode(true);
+        const hostBar = clone.querySelector('#hostDownloadBar');
+        if (hostBar) hostBar.remove();
+        return '<!doctype html>\n' + clone.outerHTML;
+      })();
+
+      /**
+       * =========================================================================
+       * EDITABLE CONFIGURATION: INSERT YOUR SIX SOLUTION VIDEO URLS BELOW
+       * =========================================================================
+       * Set `videoUrl` for each financial concern (MP4 / WebM recommended).
+       * Optionally set `posterUrl` for a custom thumbnail image.
+       * Leave `videoUrl: ''` to display the built-in designed video placeholder.
+       */
+      const BANNER_CONFIG = {
+        dimensions: { width: 590, height: 1042 },
+        concerns: [
+          {
+            id: 'tabungan-anak',
+            label: 'Tabungan Anak',
+            lines: ['Tabungan', 'Anak'],
+            colorType: 'orange',
+            fontSize: 22,
+            textRadius: 148,
+            videoUrl: '', // <-- INSERT VIDEO URL FOR "Tabungan Anak" HERE
+            posterUrl: ''
+          },
+          {
+            id: 'budget-bisnis',
+            label: 'Budget Bisnis',
+            lines: ['Budget', 'Bisnis'],
+            colorType: 'purple',
+            fontSize: 22,
+            textRadius: 148,
+            videoUrl: '', // <-- INSERT VIDEO URL FOR "Budget Bisnis" HERE
+            posterUrl: ''
+          },
+          {
+            id: 'dana-pensiun',
+            label: 'Dana Pensiun',
+            lines: ['Dana', 'Pensiun'],
+            colorType: 'orange',
+            fontSize: 22,
+            textRadius: 148,
+            videoUrl: '', // <-- INSERT VIDEO URL FOR "Dana Pensiun" HERE
+            posterUrl: ''
+          },
+          {
+            id: 'tabungan-nikah',
+            label: 'Tabungan Nikah',
+            lines: ['Tabungan', 'Nikah'],
+            colorType: 'purple',
+            fontSize: 22,
+            textRadius: 148,
+            videoUrl: '', // <-- INSERT VIDEO URL FOR "Tabungan Nikah" HERE
+            posterUrl: ''
+          },
+          {
+            id: 'budget-renovasi-rumah',
+            label: 'Budget Renovasi Rumah',
+            lines: ['Budget', 'Renovasi', 'Rumah'],
+            colorType: 'orange',
+            fontSize: 19,
+            textRadius: 144,
+            videoUrl: '', // <-- INSERT VIDEO URL FOR "Budget Renovasi Rumah" HERE
+            posterUrl: ''
+          },
+          {
+            id: 'tabungan-pendidikan',
+            label: 'Tabungan Pendidikan',
+            lines: ['Tabungan', 'Pendidikan'],
+            colorType: 'purple',
+            fontSize: 20,
+            textRadius: 148,
+            videoUrl: '', // <-- INSERT VIDEO URL FOR "Tabungan Pendidikan" HERE
+            posterUrl: ''
+          }
+        ]
+      };
+
+      /* =========================================================================
+         DOM REFERENCES
+         ========================================================================= */
+      const adBanner = document.getElementById('adBanner');
+      const screenWheel = document.getElementById('screenWheel');
+      const screenVideo = document.getElementById('screenVideo');
+
+      const wheelStage = document.getElementById('wheelStage');
+      const wheelRotor = document.getElementById('wheelRotor');
+      const wheelSegmentsGroup = document.getElementById('wheelSegmentsGroup');
+      const wheelRivetsGroup = document.getElementById('wheelRivetsGroup');
+      const wheelPointer = document.getElementById('wheelPointer');
+
+      const selectionIndicator = document.getElementById('selectionIndicator');
+      const btnPilih = document.getElementById('btnPilih');
+
+      const btnBackTop = document.getElementById('btnBackTop');
+      const btnBackBottom = document.getElementById('btnBackBottom');
+      const btnReplay = document.getElementById('btnReplay');
+
+      const videoConcernTitle = document.getElementById('videoConcernTitle');
+      const solutionVideo = document.getElementById('solutionVideo');
+      const videoPlaceholder = document.getElementById('videoPlaceholder');
+      const placeholderEmblem = document.getElementById('placeholderEmblem');
+      const placeholderBadge = document.getElementById('placeholderBadge');
+      const placeholderTitle = document.getElementById('placeholderTitle');
+      const placeholderDesc = document.getElementById('placeholderDesc');
+      const placeholderConfigHint = document.getElementById('placeholderConfigHint');
+
+      /* =========================================================================
+         RESPONSIVE BANNER SCALING (590 x 1042)
+         ========================================================================= */
+      function updateBannerScale() {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const scale = Math.min(
+          vw / BANNER_CONFIG.dimensions.width,
+          vh / BANNER_CONFIG.dimensions.height
+        );
+        document.documentElement.style.setProperty('--banner-scale', scale.toFixed(5));
+      }
+
+      updateBannerScale();
+      window.addEventListener('resize', updateBannerScale, { passive: true });
+      window.addEventListener('orientationchange', updateBannerScale, { passive: true });
+
+      /* =========================================================================
+         BUILD SVG SEGMENTED WHEEL
+         ========================================================================= */
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+      const SEGMENT_COUNT = BANNER_CONFIG.concerns.length;
+      const SEGMENT_ANGLE = 360 / SEGMENT_COUNT; // 60 deg
+      const CENTER = 250;
+      const WHEEL_RADIUS = 216;
+      const RIVET_RADIUS = 233;
+
+      const sliceElements = [];
+
+      function polarToCartesian(cx, cy, radius, angleDegFromTop) {
+        const rad = ((angleDegFromTop - 90) * Math.PI) / 180;
+        return {
+          x: cx + radius * Math.cos(rad),
+          y: cy + radius * Math.sin(rad)
+        };
+      }
+
+      function createWedgePath(cx, cy, radius, startDeg, endDeg) {
+        const start = polarToCartesian(cx, cy, radius, startDeg);
+        const end = polarToCartesian(cx, cy, radius, endDeg);
+        const largeArc = endDeg - startDeg <= 180 ? '0' : '1';
+        return [
+          'M', cx, cy,
+          'L', start.x.toFixed(2), start.y.toFixed(2),
+          'A', radius, radius, 0, largeArc, 1, end.x.toFixed(2), end.y.toFixed(2),
+          'Z'
+        ].join(' ');
+      }
+
+      function buildWheel() {
+        wheelSegmentsGroup.innerHTML = '';
+        wheelRivetsGroup.innerHTML = '';
+        sliceElements.length = 0;
+
+        BANNER_CONFIG.concerns.forEach((concern, index) => {
+          const startDeg = index * SEGMENT_ANGLE;
+          const endDeg = startDeg + SEGMENT_ANGLE;
+          const midDeg = startDeg + SEGMENT_ANGLE / 2;
+
+          const g = document.createElementNS(SVG_NS, 'g');
+          g.setAttribute('class', 'wheel-slice');
+          g.setAttribute('data-index', String(index));
+
+          // Segment wedge
+          const path = document.createElementNS(SVG_NS, 'path');
+          path.setAttribute('d', createWedgePath(CENTER, CENTER, WHEEL_RADIUS, startDeg, endDeg));
+          path.setAttribute('fill', concern.colorType === 'orange' ? 'url(#gradOrange)' : 'url(#gradPurple)');
+          path.setAttribute('stroke', '#FFF7EA');
+          path.setAttribute('stroke-width', '3.5');
+          path.setAttribute('stroke-linejoin', 'round');
+          g.appendChild(path);
+
+          // Tangential text group centered along midDeg
+          const textGroup = document.createElementNS(SVG_NS, 'g');
+          textGroup.setAttribute('transform', `rotate(${midDeg} ${CENTER} ${CENTER})`);
+
+          const textEl = document.createElementNS(SVG_NS, 'text');
+          textEl.setAttribute('class', 'wheel-label');
+          textEl.setAttribute('x', String(CENTER));
+
+          const lineHeight = concern.fontSize * 1.15;
+          const totalTextHeight = (concern.lines.length - 1) * lineHeight;
+          const baseCenterY = CENTER - concern.textRadius;
+          const firstLineY = baseCenterY - totalTextHeight / 2;
+
+          textEl.setAttribute('y', firstLineY.toFixed(1));
+          textEl.setAttribute('font-size', String(concern.fontSize));
+
+          concern.lines.forEach((line, lineIdx) => {
+            const tspan = document.createElementNS(SVG_NS, 'tspan');
+            tspan.setAttribute('x', String(CENTER));
+            if (lineIdx > 0) {
+              tspan.setAttribute('dy', lineHeight.toFixed(1));
+            }
+            tspan.textContent = line;
+            textEl.appendChild(tspan);
+          });
+
+          textGroup.appendChild(textEl);
+          g.appendChild(textGroup);
+
+          wheelSegmentsGroup.appendChild(g);
+          sliceElements.push(g);
+
+          // Golden rivet on outer purple rim at each segment boundary
+          const rivetPos = polarToCartesian(CENTER, CENTER, RIVET_RADIUS, startDeg);
+          const rivet = document.createElementNS(SVG_NS, 'circle');
+          rivet.setAttribute('cx', rivetPos.x.toFixed(2));
+          rivet.setAttribute('cy', rivetPos.y.toFixed(2));
+          rivet.setAttribute('r', '7');
+          rivet.setAttribute('fill', '#FFBD12');
+          rivet.setAttribute('stroke', '#460657');
+          rivet.setAttribute('stroke-width', '1.5');
+          wheelRivetsGroup.appendChild(rivet);
+        });
+      }
+
+      buildWheel();
+
+      /* =========================================================================
+         WHEEL ROTATION, DRAG PHYSICS, MOMENTUM & SNAPPING STATE
+         ========================================================================= */
+      let currentRotation = 0; // Starts with boundary at 12 o'clock (unselected until user interacts)
+      let selectedIndex = null;
+      let hasUserSelected = false;
+
+      let isDragging = false;
+      let activePointerId = null;
+      let startPointerAngle = 0;
+      let startWheelRotation = 0;
+      let lastPointerAngle = 0;
+      let totalDragDistanceDeg = 0;
+      let pointerDownTime = 0;
+      let pointerDownX = 0;
+      let pointerDownY = 0;
+
+      // Recent samples for angular velocity estimation
+      let velocitySamples = [];
+      let angularVelocity = 0; // degrees per ms
+      let animFrameId = null;
+      let lastFrameTime = 0;
+      let snapStartTime = 0;
+      let snapFromRotation = 0;
+      let snapToRotation = 0;
+      let isSnapping = false;
+      let lastTickIndex = -1;
+
+      function normalize360(deg) {
+        return ((deg % 360) + 360) % 360;
+      }
+
+      function getSegmentIndexAtRotation(rotationDeg) {
+        const pointerAngleOnWheel = normalize360(-rotationDeg);
+        return Math.floor(pointerAngleOnWheel / SEGMENT_ANGLE) % SEGMENT_COUNT;
+      }
+
+      function applyRotation(deg) {
+        currentRotation = deg;
+        wheelRotor.style.transform = `rotate3d(0, 0, 1, ${deg.toFixed(3)}deg)`;
+
+        // Subtle physical tick on pointer needle when crossing a divider
+        const currentSector = getSegmentIndexAtRotation(deg);
+        if (lastTickIndex !== -1 && currentSector !== lastTickIndex) {
+          const tickDir = angularVelocity >= 0 ? 1 : -1;
+          wheelPointer.style.transform = `rotate(${tickDir * 7}deg)`;
+          clearTimeout(applyRotation._tickTimer);
+          applyRotation._tickTimer = setTimeout(() => {
+            wheelPointer.style.transform = 'rotate(0deg)';
+          }, 70);
+        }
+        lastTickIndex = currentSector;
+
+        if (hasUserSelected) {
+          highlightSegment(currentSector);
+        }
+      }
+
+      function highlightSegment(idx) {
+        sliceElements.forEach((el, i) => {
+          el.classList.toggle('is-selected', i === idx);
+        });
+      }
+
+      function setSelection(idx) {
+        selectedIndex = idx;
+        hasUserSelected = true;
+        const concern = BANNER_CONFIG.concerns[idx];
+
+        highlightSegment(idx);
+        btnPilih.disabled = false;
+        btnPilih.setAttribute('aria-disabled', 'false');
+
+        wheelStage.setAttribute('aria-valuenow', String(idx + 1));
+        wheelStage.setAttribute('aria-valuetext', concern.label);
+
+        selectionIndicator.innerHTML =
+          `<span>Terpilih:</span><span class="selection-indicator__value">${concern.label}</span>`;
+      }
+
+      function getPointerAngleDeg(clientX, clientY) {
+        const rect = wheelStage.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        return (Math.atan2(clientY - cy, clientX - cx) * 180) / Math.PI;
+      }
+
+      function shortestAngleDelta(fromDeg, toDeg) {
+        let diff = ((toDeg - fromDeg + 180) % 360 + 360) % 360 - 180;
+        return diff < -180 ? diff + 360 : diff;
+      }
+
+      let pendingTransitionTimer = null;
+
+      function stopAnimation() {
+        if (animFrameId !== null) {
+          cancelAnimationFrame(animFrameId);
+          animFrameId = null;
+        }
+        if (pendingTransitionTimer !== null) {
+          clearTimeout(pendingTransitionTimer);
+          pendingTransitionTimer = null;
+        }
+        isSnapping = false;
+      }
+
+      function snapToSegmentIndex(targetIdx, extraSpinDeg, onComplete) {
+        stopAnimation();
+        const targetCenterOnWheel = targetIdx * SEGMENT_ANGLE + SEGMENT_ANGLE / 2;
+        const desiredBase = -targetCenterOnWheel;
+        let delta = shortestAngleDelta(currentRotation, desiredBase);
+        if (extraSpinDeg) {
+          delta += extraSpinDeg;
+        }
+
+        isSnapping = true;
+        snapFromRotation = currentRotation;
+        snapToRotation = currentRotation + delta;
+        snapStartTime = performance.now();
+
+        const duration = Math.min(720, Math.max(240, Math.abs(delta) * 4.2));
+
+        function stepSnap(now) {
+          const elapsed = now - snapStartTime;
+          const t = Math.min(1, elapsed / duration);
+          // Smooth cubic ease-out
+          const eased = 1 - Math.pow(1 - t, 3);
+          const nextRot = snapFromRotation + (snapToRotation - snapFromRotation) * eased;
+          applyRotation(nextRot);
+
+          if (t < 1) {
+            animFrameId = requestAnimationFrame(stepSnap);
+          } else {
+            isSnapping = false;
+            animFrameId = null;
+            applyRotation(snapToRotation);
+            const settledIndex = getSegmentIndexAtRotation(snapToRotation);
+            setSelection(settledIndex);
+            if (typeof onComplete === 'function') {
+              pendingTransitionTimer = setTimeout(() => {
+                pendingTransitionTimer = null;
+                onComplete(settledIndex);
+              }, 160);
+            }
+          }
+        }
+
+        animFrameId = requestAnimationFrame(stepSnap);
+      }
+
+      function startMomentumLoop() {
+        stopAnimation();
+        lastFrameTime = performance.now();
+
+        function stepMomentum(now) {
+          const dt = Math.min(40, Math.max(8, now - lastFrameTime));
+          lastFrameTime = now;
+
+          applyRotation(currentRotation + angularVelocity * dt);
+          // Realistic exponential damping
+          const damping = Math.pow(0.945, dt / 16.667);
+          angularVelocity *= damping;
+
+          if (Math.abs(angularVelocity) > 0.065) {
+            animFrameId = requestAnimationFrame(stepMomentum);
+          } else {
+            angularVelocity = 0;
+            animFrameId = null;
+            const nearestIdx = getSegmentIndexAtRotation(currentRotation);
+            snapToSegmentIndex(nearestIdx, 0);
+          }
+        }
+
+        animFrameId = requestAnimationFrame(stepMomentum);
+      }
+
+      /* =========================================================================
+         POINTER & TOUCH GESTURE HANDLERS (PREVENTS PAGE SCROLL)
+         ========================================================================= */
+      wheelStage.addEventListener('pointerdown', (e) => {
+        if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+        e.preventDefault();
+
+        stopAnimation();
+        isDragging = true;
+        activePointerId = e.pointerId;
+        wheelStage.classList.add('is-dragging');
+        if (wheelStage.setPointerCapture) {
+          try {
+            wheelStage.setPointerCapture(e.pointerId);
+          } catch (_) {}
+        }
+
+        startPointerAngle = getPointerAngleDeg(e.clientX, e.clientY);
+        lastPointerAngle = startPointerAngle;
+        startWheelRotation = currentRotation;
+        totalDragDistanceDeg = 0;
+        pointerDownTime = performance.now();
+        pointerDownX = e.clientX;
+        pointerDownY = e.clientY;
+        velocitySamples = [];
+      });
+
+      wheelStage.addEventListener('pointermove', (e) => {
+        if (!isDragging || e.pointerId !== activePointerId) return;
+        e.preventDefault();
+
+        const angle = getPointerAngleDeg(e.clientX, e.clientY);
+        const delta = shortestAngleDelta(lastPointerAngle, angle);
+        lastPointerAngle = angle;
+
+        totalDragDistanceDeg += Math.abs(delta);
+        applyRotation(currentRotation + delta);
+
+        const now = performance.now();
+        velocitySamples.push({ delta, time: now });
+        // Keep only last 90ms of samples
+        while (velocitySamples.length > 0 && now - velocitySamples[0].time > 90) {
+          velocitySamples.shift();
+        }
+      });
+
+      function finishDrag(e) {
+        if (!isDragging || e.pointerId !== activePointerId) return;
+        isDragging = false;
+        activePointerId = null;
+        wheelStage.classList.remove('is-dragging');
+
+        const elapsedSinceDown = performance.now() - pointerDownTime;
+        const movePx = Math.hypot(e.clientX - pointerDownX, e.clientY - pointerDownY);
+
+        // Tap-to-select segment directly if user tapped rather than dragged
+        if (totalDragDistanceDeg < 4 && movePx < 10 && elapsedSinceDown < 280) {
+          const rect = wheelStage.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          const dx = e.clientX - cx;
+          const dy = e.clientY - cy;
+          const distFromCenter = Math.hypot(dx, dy);
+          const tapRatio = distFromCenter / (rect.width / 2);
+
+          // Ignore taps right inside the stationary center hub logo
+          if (tapRatio > 0.22 && tapRatio <= 1.0) {
+            const tapAngleFromTop = normalize360((Math.atan2(dy, dx) * 180) / Math.PI + 90);
+            const wheelLocalAngle = normalize360(tapAngleFromTop - currentRotation);
+            const tappedIndex = Math.floor(wheelLocalAngle / SEGMENT_ANGLE) % SEGMENT_COUNT;
+            snapToSegmentIndex(tappedIndex, 0, (idx) => {
+              openVideoScreen(idx);
+            });
+            return;
+          }
+        }
+
+        // Calculate release angular velocity from recent samples
+        const now = performance.now();
+        const validSamples = velocitySamples.filter((s) => now - s.time <= 90);
+        if (validSamples.length >= 2) {
+          const totalDelta = validSamples.reduce((acc, s) => acc + s.delta, 0);
+          const spanMs = Math.max(12, validSamples[validSamples.length - 1].time - validSamples[0].time);
+          angularVelocity = Math.max(-2.4, Math.min(2.4, totalDelta / spanMs));
+        } else {
+          angularVelocity = 0;
+        }
+
+        if (Math.abs(angularVelocity) > 0.09) {
+          startMomentumLoop();
+        } else {
+          const nearestIdx = getSegmentIndexAtRotation(currentRotation);
+          snapToSegmentIndex(nearestIdx, 0);
+        }
+      }
+
+      wheelStage.addEventListener('pointerup', finishDrag);
+      wheelStage.addEventListener('pointercancel', finishDrag);
+
+      // Block passive touch scrolling when touching anywhere on the wheel or banner
+      wheelStage.addEventListener(
+        'touchmove',
+        (e) => {
+          e.preventDefault();
+        },
+        { passive: false }
+      );
+
+      adBanner.addEventListener(
+        'touchmove',
+        (e) => {
+          if (isDragging) {
+            e.preventDefault();
+          }
+        },
+        { passive: false }
+      );
+
+      // Keyboard accessibility for the wheel
+      wheelStage.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+          e.preventDefault();
+          const next = selectedIndex === null ? 0 : (selectedIndex + 1) % SEGMENT_COUNT;
+          snapToSegmentIndex(next, 0);
+        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          const prev = selectedIndex === null ? 5 : (selectedIndex - 1 + SEGMENT_COUNT) % SEGMENT_COUNT;
+          snapToSegmentIndex(prev, 0);
+        } else if (e.key === 'Enter' && hasUserSelected && selectedIndex !== null) {
+          e.preventDefault();
+          openVideoScreen(selectedIndex);
+        }
+      });
+
+      /* =========================================================================
+         SCREEN 2: VIDEO PLAYBACK, PLACEHOLDER & FALLBACK LOGIC
+         ========================================================================= */
+      function showVideoPlaceholder(concern, index, isError) {
+        solutionVideo.pause();
+        solutionVideo.removeAttribute('src');
+        solutionVideo.load();
+        solutionVideo.classList.add('is-hidden');
+        videoPlaceholder.classList.remove('is-hidden');
+
+        placeholderTitle.textContent = concern.label;
+        placeholderConfigHint.textContent = `9:16 Brand Creative · Asset: ${concern.id}`;
+
+        if (isError) {
+          placeholderBadge.textContent = 'PLAYBACK UNAVAILABLE';
+          placeholderDesc.textContent =
+            `The linked video creative for ${concern.label} could not be loaded. Please verify the media URL or tap Putar Ulang to retry.`;
+        } else {
+          placeholderBadge.textContent = 'BANK JAGO · VIDEO CREATIVE';
+          placeholderDesc.textContent =
+            `The official brand-supplied video creative for ${concern.label} will play here once connected.`;
+        }
+      }
+
+      function loadConcernVideo(index) {
+        const concern = BANNER_CONFIG.concerns[index];
+        videoConcernTitle.textContent = concern.label;
+
+        const url = (concern.videoUrl || '').trim();
+        if (!url) {
+          showVideoPlaceholder(concern, index, false);
+          return;
+        }
+
+        videoPlaceholder.classList.add('is-hidden');
+        solutionVideo.classList.remove('is-hidden');
+        if (concern.posterUrl) {
+          solutionVideo.poster = concern.posterUrl;
+        } else {
+          solutionVideo.removeAttribute('poster');
+        }
+
+        solutionVideo.src = url;
+        solutionVideo.currentTime = 0;
+        solutionVideo.load();
+
+        const playPromise = solutionVideo.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {
+            // Browser autoplay policy blocked unmuted autoplay; controls remain visible for user tap
+          });
+        }
+      }
+
+      solutionVideo.addEventListener('error', () => {
+        if (selectedIndex !== null && screenVideo.classList.contains('screen--active')) {
+          showVideoPlaceholder(BANNER_CONFIG.concerns[selectedIndex], selectedIndex, true);
+        }
+      });
+
+      function openVideoScreen(index) {
+        loadConcernVideo(index);
+        screenWheel.classList.remove('screen--active');
+        screenWheel.classList.add('screen--hidden-left');
+        screenWheel.setAttribute('aria-hidden', 'true');
+
+        screenVideo.classList.remove('screen--hidden-right');
+        screenVideo.classList.add('screen--active');
+        screenVideo.setAttribute('aria-hidden', 'false');
+      }
+
+      function returnToWheelScreen() {
+        solutionVideo.pause();
+        screenVideo.classList.remove('screen--active');
+        screenVideo.classList.add('screen--hidden-right');
+        screenVideo.setAttribute('aria-hidden', 'true');
+
+        screenWheel.classList.remove('screen--hidden-left');
+        screenWheel.classList.add('screen--active');
+        screenWheel.setAttribute('aria-hidden', 'false');
+      }
+
+      btnPilih.addEventListener('click', () => {
+        if (!hasUserSelected || selectedIndex === null) return;
+        openVideoScreen(selectedIndex);
+      });
+
+      btnBackTop.addEventListener('click', returnToWheelScreen);
+      btnBackBottom.addEventListener('click', returnToWheelScreen);
+
+      btnReplay.addEventListener('click', () => {
+        if (selectedIndex === null) return;
+        const concern = BANNER_CONFIG.concerns[selectedIndex];
+        const url = (concern.videoUrl || '').trim();
+
+        if (url && !solutionVideo.classList.contains('is-hidden')) {
+          solutionVideo.currentTime = 0;
+          const playPromise = solutionVideo.play();
+          if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch(() => {});
+          }
+        } else if (url) {
+          loadConcernVideo(selectedIndex);
+        } else {
+          // Subtle pulse feedback on placeholder emblem
+          placeholderEmblem.classList.remove('is-replaying');
+          void placeholderEmblem.offsetWidth;
+          placeholderEmblem.classList.add('is-replaying');
+          setTimeout(() => {
+            placeholderEmblem.classList.remove('is-replaying');
+          }, 320);
+        }
+      });
+
+      /* =========================================================================
+         STANDALONE HTML DOWNLOAD HANDLER
+         ========================================================================= */
+      const btnDownloadHtml = document.getElementById('btnDownloadHtml');
+      if (btnDownloadHtml) {
+        btnDownloadHtml.addEventListener('click', () => {
+          const blob = new Blob([PRISTINE_BANNER_HTML], { type: 'text/html;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = 'bank-jago-rich-media-banner.html';
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        });
+      }
+    })();
+  </script></body></html>
